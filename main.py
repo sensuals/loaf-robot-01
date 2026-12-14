@@ -29,8 +29,11 @@ def check_gate(picture: bytes) -> bytes:
         raise ValueError("loaf.png is not a PNG")
     if len(picture) > MAX_BYTES:
         raise ValueError("loaf.png is over the 1 MiB gate")
-    # The IHDR chunk follows the 8-byte signature: width and height
-    # are big-endian at bytes 16-24.
+    # The IHDR chunk follows the 8-byte signature: its type sits at
+    # bytes 12-16, then width and height big-endian at bytes 16-24.
+    # A truncated or mislabelled file fails here, not at the scorer.
+    if picture[12:16] != b"IHDR":
+        raise ValueError("loaf.png has no IHDR chunk")
     width = int.from_bytes(picture[16:20], "big")
     height = int.from_bytes(picture[20:24], "big")
     if (width, height) != (MAX_SIDE, MAX_SIDE):
